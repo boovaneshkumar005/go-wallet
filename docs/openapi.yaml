@@ -1,0 +1,530 @@
+openapi: 3.0.3
+info:
+  title: Go Wallet Service API
+  description: Production-grade wallet system with Stripe integration
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+  - url: https://api.example.com/api/v1
+    description: Production server
+
+tags:
+  - name: Authentication
+    description: User registration and authentication
+  - name: Wallet
+    description: Wallet operations
+  - name: KYC
+    description: KYC management
+  - name: Ledger
+    description: Transaction ledger
+  - name: Webhooks
+    description: Stripe webhooks
+
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /user/profile:
+    get:
+      tags:
+        - Authentication
+      summary: Get user profile
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /wallet:
+    get:
+      tags:
+        - Wallet
+      summary: Get wallet balance
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Wallet information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalletResponse'
+
+  /wallet/deposit:
+    post:
+      tags:
+        - Wallet
+      summary: Create deposit payment intent
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositRequest'
+      responses:
+        '200':
+          description: Payment intent created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DepositResponse'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /wallet/withdraw:
+    post:
+      tags:
+        - Wallet
+      summary: Withdraw funds
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawRequest'
+      responses:
+        '200':
+          description: Withdrawal successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Bad request or insufficient balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /wallet/transfer:
+    post:
+      tags:
+        - Wallet
+      summary: Transfer funds to another user
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+      responses:
+        '200':
+          description: Transfer successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          description: Bad request or insufficient balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /wallet/ledger:
+    get:
+      tags:
+        - Ledger
+      summary: Get ledger entries
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Ledger entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerResponse'
+
+  /kyc:
+    get:
+      tags:
+        - KYC
+      summary: Get KYC status
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: KYC information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KYCResponse'
+
+  /kyc/upgrade/minimal:
+    post:
+      tags:
+        - KYC
+      summary: Upgrade to minimal KYC
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KYCUpgradeRequest'
+      responses:
+        '200':
+          description: KYC upgraded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KYCResponse'
+
+  /kyc/upgrade/full:
+    post:
+      tags:
+        - KYC
+      summary: Upgrade to full KYC
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KYCUpgradeRequest'
+      responses:
+        '200':
+          description: KYC upgraded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KYCResponse'
+
+  /webhooks/stripe:
+    post:
+      tags:
+        - Webhooks
+      summary: Stripe webhook endpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Webhook processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - full_name
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        full_name:
+          type: string
+        phone:
+          type: string
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        full_name:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, SUSPENDED]
+        created_at:
+          type: string
+          format: date-time
+
+    UserResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+
+    Wallet:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        balance:
+          type: integer
+          description: Balance in paise (smallest currency unit)
+        currency:
+          type: string
+          default: INR
+        status:
+          type: string
+          enum: [ACTIVE, FROZEN, CLOSED]
+
+    WalletResponse:
+      type: object
+      properties:
+        wallet:
+          $ref: '#/components/schemas/Wallet'
+
+    DepositRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: number
+          format: float
+          description: Amount in rupees
+          minimum: 0.01
+        currency:
+          type: string
+          default: inr
+
+    DepositResponse:
+      type: object
+      properties:
+        client_secret:
+          type: string
+        payment_intent_id:
+          type: string
+
+    WithdrawRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: number
+          format: float
+          description: Amount in rupees
+          minimum: 0.01
+
+    TransferRequest:
+      type: object
+      required:
+        - to_user_id
+        - amount
+      properties:
+        to_user_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          format: float
+          description: Amount in rupees
+          minimum: 0.01
+
+    LedgerEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          description: Amount in paise
+        debit_account:
+          type: string
+        credit_account:
+          type: string
+        transaction_type:
+          type: string
+          enum: [DEPOSIT, WITHDRAW, TRANSFER, PAYMENT, REFUND]
+        status:
+          type: string
+          enum: [PENDING, SUCCESS, FAILED]
+        reference_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    LedgerResponse:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerEntry'
+        count:
+          type: integer
+
+    KYC:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [NONE, MINIMAL, FULL]
+        document_type:
+          type: string
+        document_number:
+          type: string
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    KYCResponse:
+      type: object
+      properties:
+        kyc:
+          $ref: '#/components/schemas/KYC'
+
+    KYCUpgradeRequest:
+      type: object
+      required:
+        - document_type
+        - document_number
+      properties:
+        document_type:
+          type: string
+        document_number:
+          type: string
+
+    SuccessResponse:
+      type: object
+      properties:
+        message:
+          type: string
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+
